@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# pyright: basic
 """Phase 1 EDA, image-integrity, duplicate, and leakage audit."""
 
 import argparse
@@ -9,10 +10,11 @@ import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Sequence, Tuple, TypedDict, cast
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple, TypedDict
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 from PIL import Image, ImageFile
 from scipy.stats import pearsonr
 from sklearn.model_selection import StratifiedGroupKFold
@@ -261,19 +263,18 @@ def _make_folds(
         n_splits=n_splits, shuffle=True, random_state=42
     )
     folds = pd.Series(-1, index=frame.index, dtype="int64")
-    split_indices = cast(
-        Iterator[Tuple[np.ndarray, np.ndarray]],
-        splitter.split(frame, target, groups=groups),
+    split_indices: Iterator[Tuple[NDArray[np.intp], NDArray[np.intp]]] = (
+        splitter.split(frame, target, groups=groups)
     )
     for fold_idx, (_, validation_indices) in enumerate(split_indices):
         folds.iloc[validation_indices] = fold_idx
     if (folds < 0).any():
         raise AssertionError("Some rows were not assigned to a validation fold.")
-    group_fold_counts = pd.DataFrame(
-        {"group": groups, "fold": folds}
-    ).groupby("group")["fold"].nunique()
-    if (group_fold_counts > 1).any():
-        raise AssertionError("A leakage group appears in more than one fold.")
+    group_folds: Dict[str, int] = {}
+    for group, fold in zip(groups.astype(str), folds):
+        previous_fold = group_folds.setdefault(group, int(fold))
+        if previous_fold != int(fold):
+            raise AssertionError("A leakage group appears in more than one fold.")
     return folds
 
 
@@ -467,7 +468,7 @@ def main() -> None:
     )
 
     components = UnionFind()
-    pet_to_rescuer = {}
+    pet_to_rescuer: Dict[str, str] = {}
     for pet_id, rescuer_id in zip(adoption["PetID"], adoption["RescuerID"]):
         pet_node = f"adoption:pet:{pet_id}"
         components.find(pet_node)
@@ -478,7 +479,7 @@ def main() -> None:
     for pet_id in paw["Id"].dropna().astype(str):
         components.find(f"pawpularity:pet:{pet_id}")
 
-    duplicate_rows = []
+    duplicate_rows: List[Dict[str, object]] = []
     duplicate_counts = {
         "intra_adoption_cross_pet_pairs": 0,
         "intra_adoption_cross_rescuer_pairs": 0,
@@ -554,11 +555,14 @@ def main() -> None:
         adoption, adoption["AdoptionSpeed"], adoption_groups, args.n_splits
     )
     nonmissing_rescuers = adoption[adoption["RescuerID"].notna()]
-    leaked_rescuers = int(
-        (
-            nonmissing_rescuers.groupby("RescuerID")["fold"].nunique()
-            > 1
-        ).sum()
+    rescuer_folds: Dict[str, set[int]] = {}
+    for rescuer_id, fold in zip(
+        nonmissing_rescuers["RescuerID"].astype(str),
+        nonmissing_rescuers["fold"],
+    ):
+        rescuer_folds.setdefault(rescuer_id, set()).add(int(fold))
+    leaked_rescuers = sum(
+        len(folds) > 1 for folds in rescuer_folds.values()
     )
     if leaked_rescuers:
         raise AssertionError(
