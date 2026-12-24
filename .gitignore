@@ -1,0 +1,19 @@
+# Competition data and credentials — NEVER commit (Rule 4b)
+data/
+*.jpg
+*.jpeg
+*.png
+*.zip
+*.tar.gz
+kaggle.json
+.env*
+
+# Training artifacts and generated dependencies
+ml/checkpoints/
+*.ckpt
+*.pt
+*.pth
+__pycache__/
+.ipynb_checkpoints/
+web/node_modules/
+web/dist/
