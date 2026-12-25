@@ -1,0 +1,29 @@
+{
+  "pawpularity_rows": 9912,
+  "pawpularity_unique_leakage_groups_before_alignment": 9069,
+  "pawpularity_rows_minus_unique_groups": 843,
+  "components_after_intra_pawpularity_duplicates": 9885,
+  "components_after_cross_dataset_links": 9069,
+  "groups_merged_by_within_pawpularity_duplicates": 27,
+  "additional_groups_merged_by_cross_dataset_links": 816,
+  "reconstructed_component_count_matches_phase1": true,
+  "diagnosis": "The Phase 1 unique-group count is lower than the image-row count because duplicate-connected Pawpularity images and cross-dataset links share leakage components; it is not a count of unique images. Fold assignment is inherited from the linked Adoption component.",
+  "cross_dataset_duplicate_pairs": 1762,
+  "unique_linked_adoption_pets": 1691,
+  "unique_linked_pawpularity_images": 1672,
+  "paw_components_linked_to_adoption_components": 846,
+  "adoption_leakage_components_linked_to_pawpularity": 846,
+  "components_with_multiple_adoption_fold_votes": 0,
+  "tie_components_resolved_to_lowest_fold": 0,
+  "paw_rows_reassigned": 1401,
+  "fold_counts": {
+    "0": 1977,
+    "1": 1963,
+    "2": 2035,
+    "3": 1942,
+    "4": 1995
+  },
+  "cross_dataset_fold_conflicts": 0,
+  "conflict_examples": [],
+  "output": "data/processed/folds_pawpularity_aligned.csv"
+}

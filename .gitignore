@@ -10,6 +10,8 @@ kaggle.json
 
 # Training artifacts and generated dependencies
 ml/checkpoints/
+ml/cache/
+ml/artifacts/phase2/*.parquet
 *.ckpt
 *.pt
 *.pth
@@ -17,3 +19,7 @@ __pycache__/
 .ipynb_checkpoints/
 web/node_modules/
 web/dist/
+
+# Slurm job logs
+slurm_*.out
+slurm_*.err

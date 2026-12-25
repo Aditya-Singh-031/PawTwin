@@ -1,0 +1,102 @@
+{
+  "adoption_prediction": {
+    "rows": 14993,
+    "unique_pets": 14993,
+    "unique_rescuers": 5595,
+    "adoption_speed_counts": {
+      "0": 410,
+      "1": 3090,
+      "2": 4037,
+      "3": 3259,
+      "4": 4197
+    },
+    "adoption_speed_pct": {
+      "0": 2.73,
+      "1": 20.61,
+      "2": 26.93,
+      "3": 21.74,
+      "4": 27.99
+    },
+    "species_counts": {
+      "1": 8132,
+      "2": 6861
+    },
+    "top_10_rescuers_pet_share_pct": 12.72,
+    "top_50_rescuers_pet_share_pct": 24.46,
+    "multi_pet_rescuers": 1812,
+    "multi_pet_rescuers_pct": 32.39,
+    "pets_from_multi_pet_rescuers_pct": 74.77,
+    "missing_descriptions_pct": 0.09,
+    "zero_photo_pets": 341,
+    "fee_greater_than_zero_pct": 15.54,
+    "sentiment_json_coverage_pct": 96.32
+  },
+  "pawpularity": {
+    "rows": 9912,
+    "pawpularity_mean": 38.039,
+    "pawpularity_std": 20.592,
+    "pawpularity_median": 33.0,
+    "pawpularity_exact_100_count": 288,
+    "pawpularity_exact_100_pct": 2.91,
+    "flag_prevalence_pct": {
+      "Subject Focus": 2.76,
+      "Eyes": 77.26,
+      "Face": 90.4,
+      "Near": 86.16,
+      "Action": 1.0,
+      "Accessory": 6.78,
+      "Group": 12.93,
+      "Collage": 4.96,
+      "Human": 16.63,
+      "Occlusion": 17.2,
+      "Info": 6.12,
+      "Blur": 7.04
+    },
+    "flag_pearson_corr_with_target": {
+      "Subject Focus": -0.0099,
+      "Eyes": -0.0067,
+      "Face": 0.008,
+      "Near": 0.001,
+      "Action": -0.0014,
+      "Accessory": 0.0133,
+      "Group": 0.0165,
+      "Collage": 0.0017,
+      "Human": 0.004,
+      "Occlusion": 0.002,
+      "Info": -0.0047,
+      "Blur": -0.0235
+    }
+  },
+  "images": {
+    "total_scanned": 68223,
+    "image_errors": 0,
+    "adoption_images_valid": 58311,
+    "pawpularity_images_valid": 9912,
+    "near_dup_hamming_threshold": 4,
+    "intra_adoption_cross_pet_pairs": 1262,
+    "intra_adoption_cross_rescuer_pairs": 269,
+    "intra_pawpularity_pairs": 27,
+    "cross_dataset_pairs": 1762,
+    "skipped_overfull_buckets": 0
+  },
+  "validation_integrity": {
+    "n_splits": 5,
+    "adoption_unique_leakage_groups": 5503,
+    "adoption_leaked_rescuers_across_folds": 0,
+    "adoption_fold_sizes": {
+      "0": 3033,
+      "1": 2507,
+      "2": 3754,
+      "3": 2637,
+      "4": 3062
+    },
+    "pawpularity_unique_leakage_groups": 9069,
+    "pawpularity_fold_sizes": {
+      "0": 1981,
+      "1": 2025,
+      "2": 1936,
+      "3": 1910,
+      "4": 2060
+    }
+  }
+}

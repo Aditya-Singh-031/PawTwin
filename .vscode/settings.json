@@ -1,6 +1,6 @@
 {
   "python.defaultInterpreterPath": "/scratch/adityas.sbb.iitmandi/miniforge3/envs/pawtwin/bin/python",
-  "python.terminal.activateEnvironment": true,
+  "python.terminal.activateEnvironment": false,
   "python.analysis.typeCheckingMode": "basic",
   "files.exclude": {
     "**/__pycache__": true,
