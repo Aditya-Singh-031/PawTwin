@@ -12,6 +12,22 @@ kaggle.json
 ml/checkpoints/
 ml/cache/
 ml/artifacts/phase2/*.parquet
+ml/artifacts/phase2/*.json
+ml/artifacts/phase2/*.out
+ml/artifacts/phase2/*.err
+ml/artifacts/phase1/duplicate_pairs.csv
+ml/artifacts/phase25/*.parquet
+ml/artifacts/phase25/**/*.parquet
+ml/artifacts/phase25/*.json
+ml/artifacts/phase25/**/*.json
+ml/artifacts/phase25/*.out
+ml/artifacts/phase25/**/*.out
+ml/artifacts/phase25/*.err
+ml/artifacts/phase25/**/*.err
+ml/artifacts/phase2_5/*.parquet
+ml/artifacts/phase2_5/**/*.parquet
+ml/artifacts/phase2_5/*.json
+ml/artifacts/phase2_5/**/*.json
 *.ckpt
 *.pt
 *.pth
@@ -23,3 +39,5 @@ web/dist/
 # Slurm job logs
 slurm_*.out
 slurm_*.err
+ml/artifacts/**/slurm_*.out
+ml/artifacts/**/slurm_*.err

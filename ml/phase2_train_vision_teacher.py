@@ -330,9 +330,26 @@ def _load_adoption_records(
 
 
 def _extract_adoption_features(
-    checkpoint_paths: Sequence[Path], raw_dir: Path, args: argparse.Namespace
+    checkpoint_paths: Sequence[Path],
+    raw_dir: Path,
+    folds_path: Path,
+    args: argparse.Namespace,
 ) -> None:
     adoption, _, records = _load_adoption_records(raw_dir)
+    adoption_folds = pd.read_csv(folds_path, dtype={"PetID": "string"})
+    if adoption_folds["PetID"].duplicated().any():
+        raise ValueError(f"Duplicate PetID values in {folds_path}")
+    fold_by_pet = dict(zip(adoption_folds["PetID"].astype(str), adoption_folds["fold"].astype(int)))
+    if set(adoption["PetID"].astype(str)) != set(fold_by_pet):
+        raise ValueError(f"{folds_path} does not exactly cover the Adoption training rows.")
+    checkpoint_folds = {
+        int(torch.load(path, map_location="cpu")["fold"]) for path in checkpoint_paths
+    }
+    if checkpoint_folds != set(fold_by_pet.values()):
+        raise ValueError(
+            "Fold-safe Adoption extraction requires a checkpoint for each Adoption fold; "
+            f"found {sorted(checkpoint_folds)}."
+        )
     loader = DataLoader(
         AdoptionImageDataset(records, _image_transform()),
         batch_size=args.batch_size,
@@ -347,6 +364,7 @@ def _extract_adoption_features(
     for checkpoint in checkpoint_paths:
         model = MultiTaskTeacher(pretrained=False).to(DEVICE)
         state = torch.load(checkpoint, map_location=DEVICE)
+        checkpoint_fold = int(state["fold"])
         model.load_state_dict(state["model_state"])
         model.eval()
         with torch.no_grad():
@@ -361,7 +379,7 @@ def _extract_adoption_features(
                 embeddings = output["embedding"].float().cpu().numpy()
                 paw_scores = torch.sigmoid(output["pawpularity"]).float().cpu().numpy() * 100
                 for index, (pet_id, has_image) in enumerate(zip(pet_ids, available)):
-                    if has_image:
+                    if has_image and fold_by_pet[pet_id] == checkpoint_fold:
                         collected[pet_id].append(
                             (embeddings[index], float(paw_scores[index]), probabilities[index])
                         )
@@ -377,7 +395,12 @@ def _extract_adoption_features(
             embedding = np.zeros(128, dtype=float)
             paw_score = np.nan
             diagnostic = np.full(len(FLAG_NAMES), np.nan)
-        result = {"PetID": pet_id, "has_primary_image": bool(predictions), "predicted_pawpularity": paw_score}
+        result = {
+            "PetID": pet_id,
+            "vision_model_fold": fold_by_pet[pet_id],
+            "has_primary_image": bool(predictions),
+            "predicted_pawpularity": paw_score,
+        }
         result.update({f"embedding_{index:03d}": float(value) for index, value in enumerate(embedding)})
         result.update(
             {
@@ -396,6 +419,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-dir", type=Path, default=Path("data/raw"))
     parser.add_argument("--folds-file", type=Path, default=Path("data/processed/folds_pawpularity_aligned.csv"))
+    parser.add_argument("--adoption-folds-file", type=Path, default=Path("data/processed/folds_adoption.csv"))
     parser.add_argument("--out-dir", type=Path, default=Path("ml/artifacts/phase2"))
     parser.add_argument("--checkpoint-dir", type=Path, default=Path("ml/checkpoints/phase2"))
     parser.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
@@ -405,6 +429,11 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None, help="Cap rows per fold for smoke testing.")
     parser.add_argument("--baseline-only", action="store_true")
     parser.add_argument("--extract-adoption-embeddings", action="store_true")
+    parser.add_argument(
+        "--extract-only",
+        action="store_true",
+        help="Extract fold-safe Adoption features from existing fold checkpoints without retraining.",
+    )
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.workers < 0:
         parser.error("--epochs and --batch-size must be positive; --workers cannot be negative")
@@ -428,6 +457,16 @@ def main() -> None:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     args.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    if args.extract_only:
+        if not args.extract_adoption_embeddings:
+            parser.error("--extract-only requires --extract-adoption-embeddings")
+        checkpoint_paths = sorted(args.checkpoint_dir.glob("convnext_small_fold*.pth"))
+        if {int(torch.load(path, map_location="cpu")["fold"]) for path in checkpoint_paths} != set(range(5)):
+            raise FileNotFoundError("Fold-safe Adoption extraction requires all five Phase 2 checkpoints.")
+        _extract_adoption_features(
+            checkpoint_paths, raw_dir, args.adoption_folds_file, args
+        )
+        return
     metrics_path = args.out_dir / "vision_teacher_metrics.json"
     previous: dict = {}
     if metrics_path.is_file():
@@ -553,7 +592,9 @@ def main() -> None:
     oof = pd.DataFrame(oof_rows)
     _write_parquet(oof, args.out_dir / "oof_pawpularity_teacher.parquet")
     if args.extract_adoption_embeddings:
-        _extract_adoption_features(checkpoint_paths, raw_dir, args)
+        _extract_adoption_features(
+            checkpoint_paths, raw_dir, args.adoption_folds_file, args
+        )
     results["oof_rows"] = len(oof)
     results["folds_trained"] = list(args.folds)
     with metrics_path.open("w", encoding="utf-8") as stream:
